@@ -1,0 +1,39 @@
+package com.produtoapi.repository;
+
+import com.produtoapi.model.Produto;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import java.util.List;
+
+public interface ProdutoRepository extends JpaRepository<Produto, Long> {
+	//Busca detalhada por nome de produto
+	List<Produto> findByNome(String nome);
+	List<Produto> findByNomeContaining(String nome);
+	List<Produto> findByNomeAndStatus(String nome, String status);
+	List<Produto> findByNomeStartingWith(String prefix);
+	List<Produto> findByNomeEndingWith(String suffix);
+	
+	//Busca detalhada por preço
+	List<Produto> findByPreco(Double preco);
+	List<Produto> findByPrecoGreaterThan(Double preco);
+
+	List<Produto> findByPrecoLessThan(Double preco);
+	//Usando anottation @Query para obter total de preços
+	@Query("SELECT SUM(p.preco) FROM Produto p") 
+	Double findTotalPreco();
+	
+	//Busca detalhada por quantidade
+	List<Produto> findByQuantidade(Integer preco);
+	List<Produto> findByQuantidadeGreaterThan(Integer preco);
+	List<Produto> findByQuantidadeLessThan(Integer preco);
+	@Query("SELECT SUM(p.quantidade) FROM Produto p")
+	Long findTotalQuantidade();
+	
+	
+	
+	//Busca detalhada por Status e Preço
+	List<Produto> findByStatus(String status);
+	List<Produto> findByStatusIsNull();
+	List<Produto> findByPrecoAndStatus(Double preco, String status);
+}

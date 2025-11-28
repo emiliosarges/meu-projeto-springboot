@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Cliente Web Externo</title>
+</head>
+<body style="margin: auto;">
+    <div style="margin: auto; width: 50%; padding: 10px; border: 2px solid black; border-radius: 10px; box-shadow: 5px 10px #888888;">
+        <h1 style="text-align: center;">CRUD - Cliente HTML/JavaScript</h1>
+        <form action="" style="margin: auto;">
+            <fieldset style="max-width: 600px;">
+                <legend>Formulário de Produto</legend>
+                <div>
+                    <label for="id">ID:</label>
+                    <input type="text" id="id">
+                </div>
+                <div>
+                    <label for="nome">Nome:</label>
+                    <input type="text" id="nome">
+                </div>
+                <div>
+                    <label for="preco">Preço:</label>
+                    <input type="text" id="preco">
+                </div>
+                <div>
+                    <label for="quantidade">Quantidade:</label>
+                    <input type="text" id="quantidade">
+                </div>
+                <div>
+                    <label for="status">Status:</label>
+                    <input type="text" id="status">
+                </div>
+            </fieldset>
+        </form>
+
+        <div style="margin-top:10px;">
+            <button onclick="salvar()" style="background-color: green; color: white;">Salvar</button>
+            <button onclick="atualizar()" style="background-color: blue; color: white;">Atualizar</button>
+            <button onclick="deletar()" style="background-color: red; color: white;">Deletar</button>
+            <button onclick="carregarCampos()">Consultar</button>
+            <button onclick="limparCampos()" style="background-color: black; color: white;">Limpar Campos</button>
+        </div>
+    </div>
+
+    <h2>Lista de Produtos</h2>
+
+    <ul id="lista-produtos"></ul>
+    <p id="total-produtos"></p>
+
+    <script>
+        const BASE_URL = 'http://localhost:8080/produtos';
+
+        // Função para coletar dados do formulário
+        function getProdutoFromForm() {
+            const nome = document.getElementById('nome').value;
+            const preco = document.getElementById('preco').value.replace(',','.');
+            const quantidade = document.getElementById('quantidade').value;
+            const status = document.getElementById('status').value;
+            return {
+                nome,
+                preco: isNaN(parseFloat(preco)) ? 0 : parseFloat(preco),
+                quantidade: isNaN(parseInt(quantidade)) ? 0 : parseInt(quantidade),
+                status
+            };
+        }
+
+        async function listarTodos() {
+            try {
+                const response = await fetch(BASE_URL);
+                if (!response.ok) throw new Error('Erro na resposta: ' + response.status);
+                const produtos = await response.json();
+                const lista = document.getElementById('lista-produtos');
+                const total = document.getElementById('total-produtos'); // corrigido o id
+                lista.innerHTML = '';
+
+                // produtos deve ser um array
+                if (Array.isArray(produtos)) {
+                    produtos.forEach(produto => {
+                        const item = document.createElement('li');
+                        item.textContent = `ID: ${produto.id}, Nome: ${produto.nome}, Preço: ${produto.preco}, Quantidade: ${produto.quantidade}, Status: ${produto.status}`;
+                        lista.appendChild(item);
+                    });
+                    total.textContent = `Total de produtos: ${produtos.length}`;
+                } else {
+                    // caso o backend retorne um objeto com um array dentro, ajuste aqui
+                    total.textContent = 'Nenhum produto encontrado';
+                }
+            } catch (err) {
+                console.error('Erro ao listar produtos:', err);
+                document.getElementById('lista-produtos').innerHTML = '<li>Erro ao carregar produtos</li>';
+                document.getElementById('total-produtos').textContent = '';
+            }
+        }
+
+        async function salvar() {
+            const produto = getProdutoFromForm();
+            try {
+                const response = await fetch(BASE_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json'},
+                    body: JSON.stringify(produto)
+                });
+                if (!response.ok) throw new Error('Erro ao salvar: ' + response.status);
+                await listarTodos();
+                limparCampos();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function atualizar() {
+            const produto = getProdutoFromForm();
+            const id = document.getElementById('id').value;
+            if (!id) { alert('Informe o ID para atualizar'); return; }
+            try {
+                const response = await fetch(`${BASE_URL}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json'},
+                    body: JSON.stringify(produto)
+                });
+                if (!response.ok) throw new Error('Erro ao atualizar: ' + response.status);
+                await listarTodos();
+                limparCampos();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function deletar() {
+            const id = document.getElementById('id').value;
+            if (!id) { alert('Informe o ID para deletar'); return; }
+            try {
+                const response = await fetch(`${BASE_URL}/${id}`, { method: 'DELETE' });
+                if (!response.ok) throw new Error('Erro ao deletar: ' + response.status);
+                await listarTodos();
+                limparCampos();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function carregarCampos() {
+            const id = document.getElementById('id').value;
+            if (!id) { alert('Informe o ID para consultar'); return; }
+            fetch(`${BASE_URL}/${id}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Produto não encontrado: ' + response.status);
+                    return response.json();
+                })
+                .then(produto => {
+                    document.getElementById('nome').value = produto.nome ?? '';
+                    document.getElementById('preco').value = produto.preco ?? '';
+                    document.getElementById('quantidade').value = produto.quantidade ?? '';
+                    document.getElementById('status').value = produto.status ?? '';
+                })
+                .catch(error => {
+                    console.error('Erro ao consultar produto: ', error);
+                    alert('Erro ao buscar produto. Veja o console para detalhes.');
+                });
+        }
+
+        function limparCampos() {
+           document.getElementById('id').value = '';
+           document.getElementById('nome').value = '';
+           document.getElementById('preco').value = '';
+           document.getElementById('quantidade').value = '';
+           document.getElementById('status').value = '';
+        }
+
+        document.addEventListener('DOMContentLoaded', listarTodos);
+    </script>
+</body>
+</html>
